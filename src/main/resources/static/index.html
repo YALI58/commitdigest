@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CommitDigest</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, "Noto Sans SC", sans-serif;
+    background: #0d1117; color: #e6edf3;
+    min-height: 100vh; display: flex; justify-content: center;
+  }
+  .wrap { width: 100%; max-width: 720px; padding: 64px 24px 96px; }
+  h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
+  h1 span { color: #58a6ff; }
+  .sub { color: #8b949e; font-size: 14px; margin-top: 6px; }
+  .card {
+    margin-top: 32px; background: #161b22; border: 1px solid #30363d;
+    border-radius: 10px; padding: 20px;
+  }
+  .row { display: flex; gap: 10px; }
+  input[type=text] {
+    flex: 1; background: #0d1117; border: 1px solid #30363d; color: #e6edf3;
+    border-radius: 6px; padding: 10px 14px; font-size: 15px; outline: none;
+  }
+  input[type=text]:focus { border-color: #58a6ff; }
+  select {
+    background: #0d1117; border: 1px solid #30363d; color: #e6edf3;
+    border-radius: 6px; padding: 10px; font-size: 14px; outline: none;
+  }
+  button {
+    background: #238636; color: #fff; border: none; border-radius: 6px;
+    padding: 10px 22px; font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  button:hover { background: #2ea043; }
+  button:disabled { background: #21262d; color: #6e7681; cursor: wait; }
+  .hint { margin-top: 12px; font-size: 13px; color: #8b949e; }
+  .hint a { color: #58a6ff; text-decoration: none; cursor: pointer; margin-right: 10px; }
+  .status { margin-top: 24px; font-size: 13px; color: #8b949e; display: none; }
+  .status .dot { display: inline-block; animation: pulse 1.2s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 0.3 } 50% { opacity: 1 } }
+  .error { margin-top: 24px; display: none; background: #3d1e1e; border: 1px solid #6e2b2b;
+    color: #ff8182; border-radius: 8px; padding: 12px 16px; font-size: 14px; }
+  .report { margin-top: 24px; display: none; line-height: 1.75; font-size: 15px; }
+  .report h1 { font-size: 20px; margin: 24px 0 12px; }
+  .report h2 { font-size: 17px; margin: 22px 0 10px; color: #58a6ff; border-bottom: 1px solid #21262d; padding-bottom: 8px; }
+  .report h3 { font-size: 15px; margin: 18px 0 8px; color: #f2cc60; }
+  .report p { margin: 8px 0; }
+  .report ul, .report ol { margin: 8px 0 8px 22px; }
+  .report li { margin: 4px 0; }
+  .report code { background: #21262d; border-radius: 4px; padding: 2px 6px; font-size: 13px;
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace; }
+  .report blockquote { border-left: 3px solid #30363d; padding-left: 14px; color: #8b949e; margin: 10px 0; }
+  footer { margin-top: 48px; font-size: 12px; color: #484f58; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Commit<span>Digest</span></h1>
+  <div class="sub">输入 GitHub 用户名，AI 生成一份本周活动周报</div>
+
+  <div class="card">
+    <div class="row">
+      <input id="username" type="text" placeholder="GitHub 用户名，如 torvalds" autofocus>
+      <select id="days">
+        <option value="7" selected>近 7 天</option>
+        <option value="14">近 14 天</option>
+        <option value="30">近 30 天</option>
+      </select>
+      <button id="go" onclick="run()">生成周报</button>
+    </div>
+    <div class="hint" id="hint"></div>
+  </div>
+
+  <div class="status" id="status"><span class="dot">●</span>&nbsp; Agent 正在工作：查询资料 → 拉取提交 → 撰写周报（约 30–90 秒）</div>
+  <div class="error" id="error"></div>
+  <div class="report" id="report"></div>
+
+  <footer>CommitDigest · Spring AI tool-calling agent · 数据来自 GitHub 公开 API</footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+async function loadExamples() {
+  try {
+    const r = await fetch('/api/examples');
+    const users = await r.json();
+    $('hint').innerHTML = '试试：' + users.map(u => `<a onclick="pick('${u}')">@${u}</a>`).join('');
+  } catch (e) { $('hint').textContent = ''; }
+}
+
+function pick(u) { $('username').value = u; run(); }
+
+function renderMd(md) {
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  let out = [], inList = false, inCode = false;
+  for (let line of md.replace(/\r/g, '').split('\n')) {
+    if (line.trim().startsWith('```')) { out.push(inCode ? '</code></pre>' : '<pre><code>'); inCode = !inCode; continue; }
+    if (inCode) { out.push(esc(line)); continue; }
+    let t = esc(line)
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/`([^`]+)`/g, '<code>$1</code>');
+    const li = t.match(/^\s*[-*]\s+(.*)/);
+    if (li) { if (!inList) { out.push('<ul>'); inList = true; } out.push('<li>' + li[1] + '</li>'); continue; }
+    if (inList) { out.push('</ul>'); inList = false; }
+    if (t.startsWith('### ')) out.push('<h3>' + t.slice(4) + '</h3>');
+    else if (t.startsWith('## ')) out.push('<h2>' + t.slice(3) + '</h2>');
+    else if (t.startsWith('# ')) out.push('<h1>' + t.slice(2) + '</h1>');
+    else if (t.startsWith('> ')) out.push('<blockquote>' + t.slice(2) + '</blockquote>');
+    else if (t.trim() === '') out.push('');
+    else out.push('<p>' + t + '</p>');
+  }
+  if (inList) out.push('</ul>');
+  return out.join('\n');
+}
+
+async function run() {
+  const u = $('username').value.trim();
+  if (!u) { $('username').focus(); return; }
+  $('go').disabled = true; $('error').style.display = 'none';
+  $('report').style.display = 'none'; $('status').style.display = 'block';
+  const t0 = Date.now();
+  try {
+    const r = await fetch('/api/digest', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: u, days: parseInt($('days').value) })
+    });
+    if (!r.ok) {
+      const msg = await r.text();
+      throw new Error('HTTP ' + r.status + (msg ? ' — ' + msg : ''));
+    }
+    const data = await r.json();
+    $('report').innerHTML = renderMd(data.report);
+    $('report').style.display = 'block';
+    window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+  } catch (e) {
+    $('error').textContent = '生成失败：' + e.message + '（请检查后端 LLM/GitHub 配置后重试）';
+    $('error').style.display = 'block';
+  } finally {
+    $('status').style.display = 'none';
+    $('go').disabled = false;
+    console.log('digest took', ((Date.now() - t0) / 1000).toFixed(1) + 's');
+  }
+}
+
+$('username').addEventListener('keydown', e => { if (e.key === 'Enter') run(); });
+loadExamples();
+</script>
+</body>
+</html>

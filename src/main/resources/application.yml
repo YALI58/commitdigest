@@ -1,0 +1,19 @@
+spring:
+  application:
+    name: commitdigest
+  ai:
+    openai:
+      base-url: ${LLM_BASE_URL:https://api.openai.com}
+      api-key: ${LLM_API_KEY:${MAGPIE_API_KEY:sk-change-me}}
+      chat:
+        options:
+          model: ${LLM_MODEL:gpt-4o-mini}
+          temperature: 0.2
+
+github:
+  api-base: ${GITHUB_API_BASE:https://api.github.com}
+  token: ${GITHUB_TOKEN:}
+  trust-all-certs: ${GITHUB_TRUST_ALL_CERTS:false}
+
+server:
+  port: ${PORT:8080}
