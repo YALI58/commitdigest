@@ -170,7 +170,14 @@
   .radar-side { flex: 0 0 232px; }
   .radar-side canvas { width: 100%; image-rendering: pixelated; }
   .stat-rows { flex: 1; min-width: 0; display: grid; gap: 13px; }
-  .stat-row { background: var(--panel2); border: 2px solid var(--line); padding: 10px 12px; }
+  .stat-row { background: var(--panel2); border: 2px solid var(--line); padding: 10px 12px;
+    animation: statIn .35s steps(4) both; }
+  @keyframes statIn { from { opacity: 0; transform: translateX(-8px) } to { opacity: 1; transform: none } }
+  .cell.f1, .cell.f2, .cell.f3 { animation: cellOn .16s steps(2) both; }
+  @keyframes cellOn { from { opacity: 0 } to { opacity: 1 } }
+  .tick.grow { transition: height .22s steps(3); }
+  .overall-rank.stamp { animation: stampIn .4s cubic-bezier(.2,1.4,.4,1) both; }
+  @keyframes stampIn { 0% { transform: scale(2.1); opacity: 0 } 55% { transform: scale(.94); opacity: 1 } 100% { transform: scale(1) } }
   .stat-row.r-gold { border-color: var(--gold-dim); }
   .stat-row.r-violet { border-color: #5b4a86; }
   .stat-row.r-cyan { border-color: #1e6a7a; }
@@ -388,6 +395,34 @@ async function run() {
   } finally { clearInterval(bootTimer); $('go').disabled = false; }
 }
 
+/* ---- 街机动效 ---- */
+function decodeText(el, text, done) {
+  const POOL = '█▓▒░◆★01GITPERSONA神夜光剑';
+  const PER = 3;
+  let frame = 0;
+  const total = text.length * PER + 8;
+  (function tick() {
+    if (frame >= total) { el.textContent = text; done && done(); return; }
+    let out = '';
+    for (let i = 0; i < text.length; i++) {
+      if (frame >= i * PER + 5) out += text[i];
+      else if (frame >= i * PER) out += POOL[(Math.random() * POOL.length) | 0];
+    }
+    el.textContent = out;
+    frame++;
+    setTimeout(tick, 42);
+  })();
+}
+
+function countLv(el, target, dur) {
+  const t0 = performance.now();
+  (function f(t) {
+    const k = Math.min(1, (t - t0) / dur);
+    el.textContent = 'LV.' + String(Math.round(target * (1 - Math.pow(1 - k, 3)))).padStart(2, '0');
+    if (k < 1) requestAnimationFrame(f);
+  })(t0);
+}
+
 function showResult(u, p) {
   $('boot').style.display = 'none';
   const mt = p.mainTitle || { name: '无名开发者', rarity: 'common', flavor: '' };
@@ -395,7 +430,6 @@ function showResult(u, p) {
   const band = $('rarityBand');
   band.className = 'rarity-band ' + r;
   band.textContent = RARITY[r].stars + ' ' + RARITY[r].cn + ' ' + RARITY[r].stars;
-  $('bigTitle').textContent = mt.name;
   $('bigTitle').className = 'big-title ' + r;
   $('flavor').textContent = mt.flavor ? '▸ ' + mt.flavor : '';
   $('aiTitle').textContent = p.aiTitle || '无名之辈';
@@ -410,9 +444,14 @@ function showResult(u, p) {
   window.scrollTo({ top: 0 });
   if (!REDUCED) {
     const f = $('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
+    const bt = $('bigTitle'); bt.textContent = '';
+    decodeText(bt, mt.name);
     drawRadar(p.scores, true, r, p.overall);
     typeVerdict(p.verdict || '');
+    const oRank = $('oRank');
+    if (oRank) oRank.classList.add('stamp');
   } else {
+    $('bigTitle').textContent = mt.name;
     drawRadar(p.scores, false, r, p.overall);
     $('verdictText').textContent = p.verdict || ''; $('caret').style.display = 'none';
   }
@@ -452,18 +491,20 @@ function buildStats(p) {
     for (let i = 0; i < 10; i++) {
       if (i < filled) {
         const tier = i < 4 ? 'f1' : i < 7 ? 'f2' : 'f3' + (v >= 85 ? ' hot' : '');
-        cells += `<div class="cell ${tier}${isNight ? ' night' : ''}"></div>`;
+        const dly = ` style="animation-delay:${(0.25 + i * 0.045).toFixed(2)}s"`;
+        cells += `<div class="cell ${tier}${isNight ? ' night' : ''}"${dly}></div>`;
       } else {
         cells += '<div class="cell"></div>';
       }
     }
     const div = document.createElement('div');
     div.className = 'stat-row' + (st.rankColor === 'gold' ? ' r-gold' : st.rankColor === 'violet' ? ' r-violet' : st.rankColor === 'cyan' ? ' r-cyan' : '');
+    if (!REDUCED) div.style.animationDelay = (0.1 + rows.children.length * 0.07) + 's';
     div.innerHTML = `
       <div class="stat-top">
         <div class="stat-name">${name}<i>${en}</i></div>
         <div class="stat-rankbox">
-          <div class="stat-lv">LV.<b>${String(st.level ?? Math.round(v * 0.99)).padStart(2, '0')}</b></div>
+          <div class="stat-lv">LV.<b data-lv="${st.level ?? Math.round(v * 0.99)}">LV.00</b></div>
           <div class="rank-chip ${rc}${st.rankLetter === 'SSS' ? ' blink' : ''}">${st.rankLetter || 'E'}<small>${st.rankCn || '—'}</small></div>
         </div>
       </div>
@@ -471,6 +512,16 @@ function buildStats(p) {
       <div class="stat-cmt">${p.dimensionComments?.[key] || ''}</div>`;
     rows.appendChild(div);
   });
+  if (!REDUCED) {
+    rows.querySelectorAll('.stat-lv b').forEach((el, i) => {
+      const target = +el.dataset.lv || 0;
+      setTimeout(() => countLv(el, target, 550), 300 + i * 90);
+    });
+  } else {
+    rows.querySelectorAll('.stat-lv b').forEach(el => {
+      el.textContent = 'LV.' + String(el.dataset.lv).padStart(2, '0');
+    });
+  }
 }
 
 /* ---- 作息钟 ---- */
@@ -480,17 +531,27 @@ function buildClock(ev) {
   const hist = ev.hourHistogram || {};
   const max = Math.max(1, ...Array.from({length: 24}, (_, h) => hist[String(h).padStart(2, '0')] || 0));
   let peakH = -1, peakV = -1;
+  const targets = [];
   for (let h = 0; h < 24; h++) {
     const v = hist[String(h).padStart(2, '0')] || 0;
     if (v > peakV) { peakV = v; peakH = h; }
     const t = document.createElement('div');
     const night = h >= 0 && h < 6;
     t.className = 'tick' + (v === 0 ? ' zero' : night ? ' night' : '') + (v === max && v > 0 ? ' peak' : '');
-    t.style.height = (v === 0 ? 3 : Math.max(6, Math.round(v / max * 71))) + 'px';
+    const targetH = v === 0 ? 3 : Math.max(6, Math.round(v / max * 71));
+    targets.push([t, targetH]);
     grid.appendChild(t);
     const s = document.createElement('span');
     s.textContent = h % 3 === 0 ? String(h).padStart(2, '0') : '';
     x.appendChild(s);
+  }
+  if (!REDUCED) {
+    targets.forEach(([t, th], i) => {
+      t.classList.add('grow');
+      setTimeout(() => { t.style.height = th + 'px'; }, 150 + i * 26);
+    });
+  } else {
+    targets.forEach(([t, th]) => { t.style.height = th + 'px'; });
   }
   const note = $('clockNote');
   if (peakV <= 0) {
@@ -555,7 +616,9 @@ function drawRadar(scores, animate, rarity, overall) {
     for (let i = 0; i < N; i++) {
       const v = (scores[DIMS[i % N][0]] ?? 0) * ease;
       const [x, y] = pt(i % N, R * v / 100);
-      ctx.fillStyle = color; ctx.fillRect(x - 4, y - 4, 9, 9);
+      const pulse = animate && v >= 95 ? 9 + Math.round(3 * Math.abs(Math.sin(t / 280))) : 9;
+      const half = (pulse - 1) / 2;
+      ctx.fillStyle = color; ctx.fillRect(Math.round(x - half), Math.round(y - half), pulse, pulse);
       const [lx, ly] = pt(i, R + 26);
       ctx.fillStyle = '#9aa0b4'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.font = '14px Zpix, "Noto Sans SC", sans-serif';
