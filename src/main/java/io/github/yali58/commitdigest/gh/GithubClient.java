@@ -85,8 +85,7 @@ public class GithubClient {
     }
 
     public List<Map<String, Object>> recentCommits(String owner, String repo, int days) {
-        String since = Instant.now().minus(days, ChronoUnit.DAYS)
-                .truncatedTo(ChronoUnit.DAYS).toString();
+        String since = Instant.now().minus(days, ChronoUnit.DAYS).toString();
         return getList("/repos/" + owner + "/" + repo
                 + "/commits?since=" + since + "&per_page=100");
     }

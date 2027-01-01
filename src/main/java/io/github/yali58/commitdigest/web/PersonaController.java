@@ -136,6 +136,22 @@ public class PersonaController {
         return Map.of("status", "ok");
     }
 
+    /** 对账端点：返回评分引擎实际拉到的原始统计（供 verify.sh 交叉验证，不经过 LLM） */
+    @GetMapping("/api/debug/raw-stats")
+    public Map<String, Object> rawStats(@org.springframework.web.bind.annotation.RequestParam String username,
+                                        @org.springframework.web.bind.annotation.RequestParam(required = false) Integer days) {
+        String u = username == null ? "" : username.trim();
+        if (!u.matches("[A-Za-z0-9-]{1,39}")) {
+            throw new IllegalArgumentException("invalid github username");
+        }
+        Map<String, Object> cached = analyzer.lastAnalysis(u);
+        if (cached.isEmpty()) {
+            analyzer.analyze(u);
+            cached = analyzer.lastAnalysis(u);
+        }
+        return cached.get("evidence") instanceof Map<?, ?> ev ? castEvidence(ev) : Map.of();
+    }
+
     @GetMapping("/api/examples")
     public List<String> examples() {
         return List.of("torvalds", "yyx990803", "krahets", "antfu");

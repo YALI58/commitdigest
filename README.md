@@ -1,8 +1,29 @@
 # GitPersona
 
-开发者人格鉴定游戏 —— 输入 GitHub 用户名，Agent 拉取近 90 天真实提交数据，计算六维人格雷达图，授予你一个本命称号。
+开发者人格鉴定机 —— 输入 GitHub 用户名，Agent 拉取近 90 天真实提交数据，计算六维属性与段位评级，授予本命称号；附**图鉴问答对话模式**（编号检索 / 多轮追问 / 范围外拒答）。
 
-Spring Boot + Spring AI 的 tool-calling agent：**确定性评分引擎 + LLM 人格解说**，分数由代码计算、绝不编造；称号与锐评由模型基于真实证据撰写。
+Spring Boot + Spring AI 的 tool-calling agent：**确定性评分引擎 + LLM 人格解说**，分数由代码计算、绝不编造（`verify.sh` 双路对账验证）；称号与锐评由模型基于真实证据撰写。
+
+## 文档
+
+| 文档 | 内容 |
+|---|---|
+| [docs/DESIGN.md](docs/DESIGN.md) | 架构、设计决策、防线矩阵、**风险与降级方案** |
+| [docs/EVALUATION.md](docs/EVALUATION.md) | 对账验证、问题定位案例、否决项冒烟、复现命令 |
+| [docs/DEMO.md](docs/DEMO.md) | 演示五幕剧本（含风险预案） |
+| [DEVLOG.md](DEVLOG.md) | 开发日志（时间线 + 决策 + 坑） |
+
+## 对话模式（/api/chat）
+
+```bash
+curl -s -X POST localhost:8080/api/chat -H 'Content-Type: application/json' \
+  -d '{"sessionId":"demo","message":"TITLE-001 是什么称号？"}'
+```
+
+- **编号检索**：称号图鉴 60+ 条全部 `TITLE-XXX` 编号化，`lookupTitle` 精确命中
+- **多轮追问**：显式问题改写模块消解指代——「那专注深度呢？」→「antfu 的专注深度…」
+  （响应里的 `rewritten` 字段即改写结果，过程可查）
+- **范围外拒答**：无工具可核查的问题（天气/新闻等）一律 `OUT OF RANGE`，绝不编造
 
 ## 六维人格
 

@@ -71,7 +71,7 @@ public class PersonaAnalyzer {
                 languages.add(lang);
                 langRepoCount.merge(lang, 1, Integer::sum);
             }
-            Object stars = repo.get("stars");
+            Object stars = repo.get("stargazers_count");
             if (stars instanceof Number n) {
                 totalStars += n.longValue();
             }
