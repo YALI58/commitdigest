@@ -1,5 +1,6 @@
 package io.github.yali58.commitdigest.web;
 
+import io.github.yali58.commitdigest.chat.ChatService;
 import io.github.yali58.commitdigest.gh.GithubClient;
 import io.github.yali58.commitdigest.persona.PersonaAnalyzer;
 import io.github.yali58.commitdigest.persona.PersonaReport;
@@ -26,18 +27,20 @@ public class PersonaController {
     private final PersonaTools tools;
     private final PersonaAnalyzer analyzer;
     private final TitleRegistry titles;
+    private final ChatService chatService;
 
     public PersonaController(ChatClient chatClient, GithubClient github,
-                            PersonaAnalyzer analyzer, TitleRegistry titles) {
+                            PersonaAnalyzer analyzer, TitleRegistry titles, ChatService chatService) {
         this.chatClient = chatClient;
         this.tools = new PersonaTools(github, analyzer);
         this.analyzer = analyzer;
         this.titles = titles;
+        this.chatService = chatService;
     }
 
     public record PersonaRequest(String username) {}
 
-    public record TitleView(String name, String rarity, String flavor) {}
+    public record TitleView(String id, String name, String rarity, String flavor) {}
 
     public record StatView(int value, String rankLetter, String rankCn, String rankColor, int level) {}
 
@@ -81,7 +84,7 @@ public class PersonaController {
                 .sorted((a, b) -> Integer.compare(
                         RARITY_RANK.getOrDefault(b.rarity(), 1),
                         RARITY_RANK.getOrDefault(a.rarity(), 1)))
-                .map(t -> new TitleView(t.name(), t.rarity(), t.flavor()))
+                .map(t -> new TitleView(t.id(), t.name(), t.rarity(), t.flavor()))
                 .toList();
         Map<String, StatView> stats = new java.util.LinkedHashMap<>();
         for (var e : scores.entrySet()) {
@@ -93,16 +96,39 @@ public class PersonaController {
         RankEngine.Rank oRank = RankEngine.rankOf(power);
         OverallView overall = new OverallView(power, RankEngine.levelOf(power),
                 oRank.letter(), oRank.cn(), oRank.color(), stats);
-        return new GameReport(new TitleView(main.name(), main.rarity(), main.flavor()),
+        return buildGameReport(username, report, engineScores, matched, main, badges, overall);
+    }
+
+    private GameReport buildGameReport(String username, PersonaReport report, Map<String, Integer> scores,
+                                       List<Title> matched, Title main, List<TitleView> badges,
+                                       OverallView overall) {
+        GameReport out = new GameReport(new TitleView(main.id(), main.name(), main.rarity(), main.flavor()),
                 badges, report.aiTitle(), report.tagline(), scores, overall,
                 report.dimensionComments(), report.verdict(), report.shareText(),
                 analyzer.lastAnalysis(username).get("evidence") instanceof Map<?, ?> ev
                         ? castEvidence(ev) : Map.of());
+        analyzer.rememberReport(username, out);
+        return out;
     }
 
     @SuppressWarnings("unchecked")
     private static Map<String, Object> castEvidence(Map<?, ?> ev) {
         return (Map<String, Object>) ev;
+    }
+
+    public record ChatRequest(String sessionId, String message) {}
+
+    public record ChatResponse(String answer, String rewritten) {}
+
+    @PostMapping("/api/chat")
+    public ChatResponse chat(@RequestBody ChatRequest req) {
+        String sid = req.sessionId() == null ? "" : req.sessionId().trim();
+        String msg = req.message() == null ? "" : req.message().trim();
+        if (sid.isEmpty() || sid.length() > 64 || msg.isEmpty() || msg.length() > 2000) {
+            throw new IllegalArgumentException("invalid sessionId or message");
+        }
+        ChatService.ChatResult r = chatService.chat(sid, msg);
+        return new ChatResponse(r.answer(), r.rewritten());
     }
 
     @GetMapping("/api/health")

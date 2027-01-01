@@ -30,6 +30,22 @@ public class PersonaAnalyzer {
 
     private final GithubClient github;
     private final Map<String, Map<String, Object>> cache = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<String, Object> lastReport = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** 记住最近一次完整鉴定报告（供对话模式查询） */
+    public void rememberReport(String username, Object report) {
+        if (username != null && !username.isBlank()) {
+            lastReport.put(username.toLowerCase(), report);
+        }
+    }
+
+    public Object lastReport(String username) {
+        return username == null ? null : lastReport.get(username.toLowerCase());
+    }
+
+    public Object lastReportAny() {
+        return lastReport.values().stream().findFirst().orElse(null);
+    }
 
     /** 最近一次某用户的分析结果（工具调用缓存，供 Controller 直接取证据，不经过 LLM 转写） */
     public Map<String, Object> lastAnalysis(String username) {

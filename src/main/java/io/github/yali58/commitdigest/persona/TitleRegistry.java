@@ -17,6 +17,10 @@ public class TitleRegistry {
     private record Entry(String name, String rarity, String flavor, Title.Cond cond) {}
 
     private static final List<Entry> ENTRIES = build();
+    private static final List<Title> CATALOG = java.util.stream.IntStream.range(0, ENTRIES.size())
+            .mapToObj(idx -> new Title(String.format("TITLE-%03d", idx + 1),
+                    ENTRIES.get(idx).name(), ENTRIES.get(idx).rarity(), ENTRIES.get(idx).flavor()))
+            .toList();
 
     public List<Title> match(Map<String, Integer> s) {
         int t = s.getOrDefault("throughput", 0), d = s.getOrDefault("depth", 0),
@@ -26,15 +30,40 @@ public class TitleRegistry {
         f.put("t", t); f.put("d", d); f.put("b", b); f.put("i", i); f.put("n", n); f.put("c", c);
 
         List<Title> out = new ArrayList<>();
-        for (Entry e : ENTRIES) {
-            if (e.cond().test(f)) {
-                out.add(new Title(e.name(), e.rarity(), e.flavor()));
+        for (int idx = 0; idx < ENTRIES.size(); idx++) {
+            if (ENTRIES.get(idx).cond().test(f)) {
+                out.add(CATALOG.get(idx));
             }
         }
         if (out.isEmpty()) {
-            out.add(new Title("无名开发者", "common", "六维形状尚未成形，继续提交即可点亮称号"));
+            out.add(new Title("TITLE-000", "无名开发者", "common", "六维形状尚未成形，继续提交即可点亮称号"));
         }
         return out;
+    }
+
+    /** 图鉴：按编号精确检索 */
+    public Title byId(String id) {
+        String norm = id == null ? "" : id.trim().toUpperCase();
+        if (!norm.matches("TITLE-\\d{3}")) return null;
+        return CATALOG.stream().filter(t -> t.id().equals(norm)).findFirst().orElse(null);
+    }
+
+    /** 图鉴：关键词检索（名称/稀有度/条件注解包含即命中，大小写不敏感） */
+    public List<Title> search(String keyword) {
+        String k = keyword == null ? "" : keyword.trim().toLowerCase();
+        if (k.isEmpty()) return List.of();
+        return CATALOG.stream().filter(t ->
+                t.name().toLowerCase().contains(k)
+                        || t.rarity().toLowerCase().contains(k)
+                        || t.flavor().toLowerCase().contains(k)).toList();
+    }
+
+    public List<Title> catalog() {
+        return CATALOG;
+    }
+
+    public int size() {
+        return CATALOG.size();
     }
 
     private static List<Entry> build() {
