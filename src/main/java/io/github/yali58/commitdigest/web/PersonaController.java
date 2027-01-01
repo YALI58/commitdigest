@@ -3,6 +3,7 @@ package io.github.yali58.commitdigest.web;
 import io.github.yali58.commitdigest.gh.GithubClient;
 import io.github.yali58.commitdigest.persona.PersonaAnalyzer;
 import io.github.yali58.commitdigest.persona.PersonaReport;
+import io.github.yali58.commitdigest.persona.RankEngine;
 import io.github.yali58.commitdigest.persona.Title;
 import io.github.yali58.commitdigest.persona.TitleRegistry;
 import io.github.yali58.commitdigest.tools.PersonaTools;
@@ -38,8 +39,14 @@ public class PersonaController {
 
     public record TitleView(String name, String rarity, String flavor) {}
 
+    public record StatView(int value, String rankLetter, String rankCn, String rankColor, int level) {}
+
+    public record OverallView(int power, int level, String rankLetter, String rankCn, String rankColor,
+                               Map<String, StatView> stats) {}
+
     public record GameReport(TitleView mainTitle, List<TitleView> badges, String aiTitle,
                              String tagline, Map<String, Integer> scores,
+                             OverallView overall,
                              Map<String, String> dimensionComments, String verdict, String shareText,
                              Map<String, Object> evidence) {}
 
@@ -76,8 +83,18 @@ public class PersonaController {
                         RARITY_RANK.getOrDefault(a.rarity(), 1)))
                 .map(t -> new TitleView(t.name(), t.rarity(), t.flavor()))
                 .toList();
+        Map<String, StatView> stats = new java.util.LinkedHashMap<>();
+        for (var e : scores.entrySet()) {
+            RankEngine.Rank r = RankEngine.rankOf(e.getValue());
+            stats.put(e.getKey(), new StatView(e.getValue(), r.letter(), r.cn(), r.color(),
+                    RankEngine.levelOf(e.getValue())));
+        }
+        int power = RankEngine.powerOf(scores);
+        RankEngine.Rank oRank = RankEngine.rankOf(power);
+        OverallView overall = new OverallView(power, RankEngine.levelOf(power),
+                oRank.letter(), oRank.cn(), oRank.color(), stats);
         return new GameReport(new TitleView(main.name(), main.rarity(), main.flavor()),
-                badges, report.aiTitle(), report.tagline(), scores,
+                badges, report.aiTitle(), report.tagline(), scores, overall,
                 report.dimensionComments(), report.verdict(), report.shareText(),
                 analyzer.lastAnalysis(username).get("evidence") instanceof Map<?, ?> ev
                         ? castEvidence(ev) : Map.of());

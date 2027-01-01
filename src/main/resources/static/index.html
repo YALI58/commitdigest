@@ -142,22 +142,65 @@
   .section-label { font-family: var(--ascii); font-size: 10px; letter-spacing: 2px;
     color: var(--green); margin: 34px 0 14px; }
   .section-label i { font-style: normal; color: var(--ink-faint); }
+  .overall { display: flex; align-items: center; gap: 18px; background: var(--panel2);
+    border: 2px solid var(--line); padding: 16px 18px; margin-bottom: 16px; }
+  .overall-rank {
+    font-family: var(--ascii); font-size: 34px; line-height: 1; min-width: 96px; text-align: center;
+    padding: 12px 8px; border: 3px solid; position: relative;
+  }
+  .overall-rank small { display: block; font-size: 8px; letter-spacing: 2px; margin-top: 8px; opacity: .85; }
+  .overall-rank.gold { color: var(--gold); border-color: var(--gold-dim); text-shadow: 3px 3px 0 var(--gold-dim);
+    background: rgba(255,210,63,.06); }
+  .overall-rank.violet { color: var(--violet); border-color: #5b4a86; text-shadow: 3px 3px 0 #4d3a75; }
+  .overall-rank.cyan { color: var(--cyan); border-color: #1e6a7a; text-shadow: 3px 3px 0 #14525e; }
+  .overall-rank.green { color: var(--green); border-color: var(--green-dim); text-shadow: 3px 3px 0 var(--green-dim); }
+  .overall-rank.greendim { color: #7dcf9d; border-color: #2a5a3d; }
+  .overall-rank.inkdim { color: var(--ink-dim); border-color: var(--line); }
+  .overall-rank.inkfaint { color: var(--ink-faint); border-color: var(--line); }
+  .overall-meta { flex: 1; min-width: 0; }
+  .overall-power { font-family: var(--ascii); font-size: 11px; color: var(--ink-dim); letter-spacing: 2px; }
+  .overall-power b { color: var(--ink); font-size: 20px; letter-spacing: 1px; }
+  .overall-lv { font-size: 12px; color: var(--ink-faint); margin-top: 8px; }
+  .overall-lv b { color: var(--green); font-weight: 400; }
+  .overall-bar { display: grid; grid-template-columns: repeat(20, 1fr); gap: 2px; margin-top: 10px; }
+  .overall-bar i { height: 7px; background: #20203a; }
+  .overall-bar i.on { background: var(--green-dim); }
+  .overall-bar i.hot { background: var(--green); }
   .stats { display: flex; gap: 18px; align-items: flex-start; }
   .radar-side { flex: 0 0 232px; }
   .radar-side canvas { width: 100%; image-rendering: pixelated; }
   .stat-rows { flex: 1; min-width: 0; display: grid; gap: 13px; }
   .stat-row { background: var(--panel2); border: 2px solid var(--line); padding: 10px 12px; }
-  .stat-top { display: flex; justify-content: space-between; align-items: baseline; }
+  .stat-row.r-gold { border-color: var(--gold-dim); }
+  .stat-row.r-violet { border-color: #5b4a86; }
+  .stat-row.r-cyan { border-color: #1e6a7a; }
+  .stat-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .stat-name { font-size: 13px; letter-spacing: 1px; }
   .stat-name i { font-style: normal; font-family: var(--ascii); font-size: 8px; color: var(--ink-faint); margin-left: 6px; letter-spacing: 1px; }
-  .stat-lv { font-family: var(--ascii); font-size: 12px; }
-  .stat-lv.night { color: var(--magenta); } .stat-lv.norm { color: var(--green); }
+  .stat-rankbox { display: flex; align-items: center; gap: 8px; }
+  .rank-chip {
+    font-family: var(--ascii); font-size: 13px; line-height: 1; padding: 6px 9px;
+    border: 2px solid; position: relative;
+  }
+  .rank-chip small { display: block; font-family: var(--px); font-size: 9px; letter-spacing: 2px; margin-top: 4px; opacity: .8; }
+  .rank-chip.gold { color: var(--gold); border-color: var(--gold-dim); background: rgba(255,210,63,.08); }
+  .rank-chip.gold.blink { animation: goldblink 1.2s steps(2) infinite; }
+  @keyframes goldblink { 50% { background: rgba(255,210,63,.2) } }
+  .rank-chip.violet { color: var(--violet); border-color: #5b4a86; background: rgba(183,140,255,.07); }
+  .rank-chip.cyan { color: var(--cyan); border-color: #1e6a7a; background: rgba(55,226,255,.06); }
+  .rank-chip.green { color: var(--green); border-color: var(--green-dim); }
+  .rank-chip.greendim { color: #7dcf9d; border-color: #2a5a3d; }
+  .rank-chip.inkdim { color: var(--ink-dim); border-color: var(--line); }
+  .rank-chip.inkfaint { color: var(--ink-faint); border-color: var(--line); }
+  .stat-lv { font-family: var(--ascii); font-size: 9px; color: var(--ink-faint); }
+  .stat-lv b { color: var(--ink); font-size: 11px; }
   .cells { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; margin: 8px 0 7px; }
   .cell { height: 8px; background: #20203a; }
-  .cell.f { background: var(--green-dim); }
-  .cell.f.night { background: #8a2a48; }
-  .cell.full { background: var(--green); }
-  .cell.full.night { background: var(--magenta); }
+  .cell.f1 { background: #6a4a1d; }
+  .cell.f2 { background: var(--green-dim); }
+  .cell.f3 { background: var(--green); }
+  .cell.f3.hot { box-shadow: 0 0 6px rgba(61,255,142,.7); }
+  .cell.f1.night { background: #6e2240; } .cell.f2.night { background: #8a2a48; } .cell.f3.night { background: var(--magenta); }
   .stat-cmt { font-size: 12px; color: var(--ink-dim); line-height: 1.7; }
 
   /* ---- 作息钟 ---- */
@@ -265,6 +308,7 @@
 
     <div class="section-label">STATUS <i>/ 六维属性面板</i></div>
     <div class="scr">
+      <div class="overall" id="overall"></div>
       <div class="stats">
         <div class="radar-side"><canvas id="radar" width="464" height="430"></canvas></div>
         <div class="stat-rows" id="statRows"></div>
@@ -366,31 +410,62 @@ function showResult(u, p) {
   window.scrollTo({ top: 0 });
   if (!REDUCED) {
     const f = $('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
-    drawRadar(p.scores, true, r);
+    drawRadar(p.scores, true, r, p.overall);
     typeVerdict(p.verdict || '');
   } else {
-    drawRadar(p.scores, false, r);
+    drawRadar(p.scores, false, r, p.overall);
     $('verdictText').textContent = p.verdict || ''; $('caret').style.display = 'none';
   }
 }
 
 /* ---- 属性面板 ---- */
+const RANK_COLOR_CLASS = { gold: 'gold', violet: 'violet', cyan: 'cyan', green: 'green', 'green-dim': 'greendim', 'ink-dim': 'inkdim', 'ink-faint': 'inkfaint' };
+
 function buildStats(p) {
+  const o = p.overall || {};
+  const oc = RANK_COLOR_CLASS[o.rankColor] || 'greendim';
+  const isSSS = o.rankLetter === 'SSS';
+  $('overall').innerHTML = `
+    <div class="overall-rank ${oc}${isSSS ? '' : ''}" id="oRank">${o.rankLetter || '?'}<small>${o.rankCn || '—'}</small></div>
+    <div class="overall-meta">
+      <div class="overall-power">TOTAL POWER <b>${o.power ?? '—'}</b> / 99</div>
+      <div class="overall-lv">综合等级 <b>LV.${o.level ?? '—'}</b> · 六维加权 · 夜行指数按形状计权</div>
+      <div class="overall-bar" id="oBar"></div>
+    </div>`;
+  const bar = $('oBar');
+  const filled = Math.round((o.power ?? 0) / 5);
+  for (let i = 0; i < 20; i++) {
+    const seg = document.createElement('i');
+    if (i < filled) seg.className = i >= 16 ? 'hot' : 'on';
+    bar.appendChild(seg);
+  }
+  if (isSSS && !REDUCED) $('oRank').classList.add('blink');
+
   const rows = $('statRows'); rows.innerHTML = '';
   DIMS.forEach(([key, name, en]) => {
-    const v = p.scores[key] ?? 0;
+    const st = (o.stats || {})[key] || {};
+    const v = st.value ?? p.scores[key] ?? 0;
     const isNight = key === 'nightOwl';
+    const rc = RANK_COLOR_CLASS[st.rankColor] || 'inkdim';
     const filled = Math.round(v / 10);
     let cells = '';
     for (let i = 0; i < 10; i++) {
-      cells += `<div class="cell${i < filled ? (v >= 90 ? ' f full' : ' f') : ''}${isNight ? ' night' : ''}"></div>`;
+      if (i < filled) {
+        const tier = i < 4 ? 'f1' : i < 7 ? 'f2' : 'f3' + (v >= 85 ? ' hot' : '');
+        cells += `<div class="cell ${tier}${isNight ? ' night' : ''}"></div>`;
+      } else {
+        cells += '<div class="cell"></div>';
+      }
     }
     const div = document.createElement('div');
-    div.className = 'stat-row';
+    div.className = 'stat-row' + (st.rankColor === 'gold' ? ' r-gold' : st.rankColor === 'violet' ? ' r-violet' : st.rankColor === 'cyan' ? ' r-cyan' : '');
     div.innerHTML = `
       <div class="stat-top">
         <div class="stat-name">${name}<i>${en}</i></div>
-        <div class="stat-lv ${isNight ? 'night' : 'norm'}">LV.${String(v).padStart(2, '0')}</div>
+        <div class="stat-rankbox">
+          <div class="stat-lv">LV.<b>${String(st.level ?? Math.round(v * 0.99)).padStart(2, '0')}</b></div>
+          <div class="rank-chip ${rc}${st.rankLetter === 'SSS' ? ' blink' : ''}">${st.rankLetter || 'E'}<small>${st.rankCn || '—'}</small></div>
+        </div>
       </div>
       <div class="cells">${cells}</div>
       <div class="stat-cmt">${p.dimensionComments?.[key] || ''}</div>`;
@@ -443,7 +518,7 @@ function buildLoot(badges) {
 }
 
 /* ---- 雷达（像素风） ---- */
-function drawRadar(scores, animate, rarity) {
+function drawRadar(scores, animate, rarity, overall) {
   const cv = $('radar'), ctx = cv.getContext('2d');
   const cx = 232, cy = 215, R = 152, N = 6;
   const COL = { legend: '#ffd23f', epic: '#b78cff', rare: '#37e2ff', common: '#3dff8e' };
@@ -484,7 +559,8 @@ function drawRadar(scores, animate, rarity) {
       const [lx, ly] = pt(i, R + 26);
       ctx.fillStyle = '#9aa0b4'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.font = '14px Zpix, "Noto Sans SC", sans-serif';
-      ctx.fillText(DIMS[i][1], lx, ly);
+      const st = (overall && overall.stats) ? overall.stats[DIMS[i][0]] : null;
+      ctx.fillText(DIMS[i][1] + (st ? ' ' + st.rankLetter : ''), lx, ly);
     }
     if (k < 1) requestAnimationFrame(frame);
   }
