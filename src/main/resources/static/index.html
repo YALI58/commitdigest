@@ -53,18 +53,60 @@
   /* ---------- 结果页 ---------- */
   .result { display: none; animation: fadeUp .6s ease both; }
   .verdict-head { text-align: center; }
-  .badge {
+  .badge-label {
     display: inline-block; font-size: 12px; letter-spacing: .2em; color: #f2cc60;
     border: 1px solid rgba(242,204,96,.4); border-radius: 20px; padding: 4px 14px;
     margin-bottom: 18px;
   }
+  .rarity-tag {
+    display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .25em;
+    border-radius: 20px; padding: 5px 16px; margin-bottom: 18px;
+  }
+  .rarity-tag.legend { color: #f2cc60; border: 1px solid rgba(242,204,96,.55); background: rgba(242,204,96,.08);
+    text-shadow: 0 0 12px rgba(242,204,96,.5); }
+  .rarity-tag.epic { color: #bc8cff; border: 1px solid rgba(188,140,255,.55); background: rgba(188,140,255,.08); }
+  .rarity-tag.rare { color: #58a6ff; border: 1px solid rgba(88,166,255,.55); background: rgba(88,166,255,.08); }
+  .rarity-tag.common { color: #8b949e; border: 1px solid #30363d; background: rgba(139,148,158,.06); }
   .title {
-    font-size: 44px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2;
-    background: linear-gradient(120deg, #58a6ff, #bc8cff, #f2cc60);
-    -webkit-background-clip: text; background-clip: text; color: transparent;
+    font-size: 46px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2;
     animation: popIn .7s cubic-bezier(.2,1.6,.4,1) both;
   }
-  .subtitle { color: #8b949e; font-size: 15px; margin-top: 12px; }
+  .title.legend { background: linear-gradient(120deg, #f2cc60, #ffa657, #f2cc60);
+    background-size: 200% auto; -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: popIn .7s cubic-bezier(.2,1.6,.4,1) both, shimmer 2.4s linear infinite; }
+  .title.epic { background: linear-gradient(120deg, #bc8cff, #58a6ff);
+    -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .title.rare { background: linear-gradient(120deg, #58a6ff, #79c0ff);
+    -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .title.common { color: #e6edf3; }
+  .ai-title {
+    margin-top: 14px; font-size: 16px; color: #8b949e;
+  }
+  .ai-title b { color: #f2cc60; font-weight: 600; }
+  .ai-title .mark { color: #484f58; font-size: 12px; letter-spacing: .15em; margin-right: 8px; }
+  .subtitle { color: #8b949e; font-size: 14px; margin-top: 10px; }
+  .main-flavor { color: #484f58; font-size: 13px; margin-top: 10px; }
+
+  .badges-section { margin-top: 36px; }
+  .badges-label { font-size: 12px; letter-spacing: .25em; color: #8b949e; margin-bottom: 14px; }
+  .badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 10px; }
+  .badge-card {
+    background: #161b22; border: 1px solid #30363d; border-radius: 10px;
+    padding: 12px 14px; cursor: default; position: relative;
+    transition: transform .12s, border-color .12s;
+    animation: fadeUp .5s ease both;
+  }
+  .badge-card:hover { transform: translateY(-2px); }
+  .badge-card.legend { border-color: rgba(242,204,96,.5); }
+  .badge-card.epic { border-color: rgba(188,140,255,.45); }
+  .badge-card.rare { border-color: rgba(88,166,255,.45); }
+  .badge-card .b-name { font-size: 14px; font-weight: 700; }
+  .badge-card.legend .b-name { color: #f2cc60; }
+  .badge-card.epic .b-name { color: #bc8cff; }
+  .badge-card.rare .b-name { color: #58a6ff; }
+  .badge-card.common .b-name { color: #8b949e; }
+  .badge-card .b-rarity { font-size: 10px; letter-spacing: .2em; color: #484f58; margin-top: 2px; }
+  .badge-card .b-flavor { font-size: 11.5px; color: #6e7681; margin-top: 6px; line-height: 1.5; }
   .canvas-box { margin: 32px auto 8px; width: 360px; max-width: 100%; }
   .radar-note { text-align: center; color: #484f58; font-size: 12px; margin-bottom: 8px; }
   .dims { margin-top: 28px; display: grid; gap: 12px; }
@@ -103,6 +145,7 @@
   @keyframes spin { to { transform: rotate(360deg) } }
   @keyframes fadeUp { from { opacity: 0; transform: translateY(14px) } to { opacity: 1; transform: none } }
   @keyframes popIn { from { opacity: 0; transform: scale(.7) } to { opacity: 1; transform: scale(1) } }
+  @keyframes shimmer { to { background-position: 200% center } }
 </style>
 </head>
 <body>
@@ -129,9 +172,15 @@
 
   <div class="result" id="result">
     <div class="verdict-head">
-      <div class="badge">⚡ 人格鉴定完成</div>
+      <div class="rarity-tag" id="rarityTag"></div>
       <div class="title" id="title"></div>
+      <div class="ai-title" id="aiTitle"></div>
+      <div class="main-flavor" id="mainFlavor"></div>
       <div class="subtitle" id="subtitle"></div>
+    </div>
+    <div class="badges-section">
+      <div class="badges-label" id="badgesLabel">解锁称号</div>
+      <div class="badges" id="badges"></div>
     </div>
     <div class="canvas-box"><canvas id="radar" width="720" height="640" style="width:100%"></canvas></div>
     <div class="radar-note">六维雷达 · 0–100 · 数据来自真实提交记录</div>
@@ -170,7 +219,7 @@ async function loadExamples() {
 }
 function pick(u) { $('username').value = u; run(); }
 
-const STAGES = ['正在翻开 GitHub 档案…', '正在统计 90 天提交记录…', '正在计算六维雷达…', '正在通灵人格称号…'];
+const STAGES = ['正在翻开 GitHub 档案…', '正在统计 90 天提交记录…', '正在计算六维雷达…', '正在抽取本命称号…', '正在通灵 AI 专属称号…'];
 let stageTimer = null;
 
 async function run() {
@@ -203,13 +252,36 @@ async function run() {
   }
 }
 
+const RARITY_CN = { legend: '传说 LEGEND', epic: '史诗 EPIC', rare: '稀有 RARE', common: '普通 COMMON' };
+
 function showResult(u, p) {
   $('home').style.display = 'none';
   $('loading').style.display = 'none';
-  $('title').textContent = p.title || '无名开发者';
+  const mt = p.mainTitle || { name: '无名开发者', rarity: 'common', flavor: '' };
+  const r = ['legend', 'epic', 'rare', 'common'].includes(mt.rarity) ? mt.rarity : 'common';
+  $('rarityTag').textContent = '⚡ ' + RARITY_CN[r];
+  $('rarityTag').className = 'rarity-tag ' + r;
+  $('title').textContent = mt.name;
+  $('title').className = 'title ' + r;
+  $('mainFlavor').textContent = mt.flavor || '';
+  $('aiTitle').innerHTML = '<span class="mark">AI EXCLUSIVE</span>「<b></b>」— 由本命数据特调';
+  $('aiTitle').querySelector('b').textContent = p.aiTitle || '无名之辈';
   $('subtitle').textContent = '@' + u + ' · ' + (p.tagline || '');
   $('verdict').textContent = p.verdict || '';
-  $('shareText').textContent = p.shareText || ('我的开发者人格是「' + p.title + '」');
+  $('shareText').textContent = p.shareText || ('我的开发者人格是「' + mt.name + '」');
+
+  const badges = $('badges'); badges.innerHTML = '';
+  (p.badges || []).forEach((b, i) => {
+    const div = document.createElement('div');
+    div.className = 'badge-card ' + b.rarity;
+    div.style.animationDelay = (0.15 + i * 0.06) + 's';
+    const nameEl = document.createElement('div'); nameEl.className = 'b-name'; nameEl.textContent = b.name;
+    const rEl = document.createElement('div'); rEl.className = 'b-rarity'; rEl.textContent = RARITY_CN[b.rarity] || b.rarity;
+    const fEl = document.createElement('div'); fEl.className = 'b-flavor'; fEl.textContent = b.flavor;
+    div.append(nameEl, rEl, fEl);
+    badges.appendChild(div);
+  });
+  $('badgesLabel').textContent = '解锁称号 × ' + (p.badges || []).length;
 
   const dims = $('dims'); dims.innerHTML = '';
   DIMS.forEach(([key, name, sub]) => {
