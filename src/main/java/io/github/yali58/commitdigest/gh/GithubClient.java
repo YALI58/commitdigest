@@ -93,6 +93,16 @@ public class GithubClient {
         return get("/repos/" + owner + "/" + repo);
     }
 
+    @SuppressWarnings("unchecked")
+    public static String compactCommitDate(Map<String, Object> raw) {
+        Map<String, Object> commit = (Map<String, Object>) raw.get("commit");
+        if (commit == null) return null;
+        Map<String, Object> author = (Map<String, Object>) commit.get("author");
+        if (author == null) return null;
+        Object date = author.get("date");
+        return date instanceof String s ? s : null;
+    }
+
     public static Map<String, Object> compactCommit(Map<String, Object> raw) {
         Map<String, Object> out = new HashMap<>();
         out.put("sha", String.valueOf(raw.get("sha")).substring(0, 7));

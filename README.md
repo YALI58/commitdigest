@@ -1,8 +1,19 @@
-# CommitDigest
+# GitPersona
 
-GitHub 活动周报 Agent —— 输入一个 GitHub 用户名，Agent 自主调用工具（查资料 → 拉仓库 → 取提交），生成一份中文 Markdown 周报。
+开发者人格鉴定游戏 —— 输入 GitHub 用户名，Agent 拉取近 90 天真实提交数据，计算六维人格雷达图，授予你一个本命称号。
 
-Spring Boot + Spring AI 的极简 tool-calling agent 示例：**1 个 Controller、4 个工具、1 个单文件 WebUI**。
+Spring Boot + Spring AI 的 tool-calling agent：**确定性评分引擎 + LLM 人格解说**，分数由代码计算、绝不编造；称号与锐评由模型基于真实证据撰写。
+
+## 六维人格
+
+| 维度 | 数据来源 |
+|---|---|
+| 产出力 throughput | 近 90 天 commit 总量 |
+| 专注深度 depth | 主力仓库提交集中度 + 账号年龄 |
+| 技术广度 breadth | 仓库语言种类数 |
+| 影响力 impact | followers + stars（对数） |
+| 夜行指数 nightOwl | 凌晨 0–6 点提交占比 |
+| 节奏稳定 consistency | 活跃天数覆盖率 |
 
 ## 快速开始
 
@@ -29,7 +40,7 @@ http://localhost:8080
 | `LLM_API_KEY` | — | 网关 API key |
 | `LLM_MODEL` | `gpt-4o-mini` | 模型名（需支持 function calling） |
 | `GITHUB_TOKEN` | 空 | GitHub PAT，配置后 API 限额 5000 次/小时 |
-| `GITHUB_API_BASE` | `https://api.github.com` | GitHub API 地址 |
+| `GITHUB_API_BASE` | `https://api.github.com` | GitHub API 地址（可配镜像） |
 | `GITHUB_TRUST_ALL_CERTS` | `false` | 走本机反代（如 Watt Toolkit/Steam++）时设 `true` |
 | `PORT` | `8080` | 服务端口 |
 
@@ -44,34 +55,39 @@ GitHub 直连不通的网络环境下，Steam++ 会把 `api.github.com` 反代�
 
 （本仓库 `run-steam.sh` 已封装，root 权限下可直接 `./run-steam.sh`）
 
+也可直接把 `GITHUB_API_BASE` 指向 `https://gh-proxy.org/https://api.github.com` 之类的 API 镜像前缀。
+
 ## 项目结构
 
 ```
 src/main/java/io/github/yali58/commitdigest/
-├── config/AgentConfig.java      # ChatClient + 系统提示词（Agent 行为定义）
-├── gh/GithubClient.java         # GitHub REST 客户端（token 从环境变量注入）
-├── tools/GithubTools.java       # 4 个 @Tool：用户资料 / 仓库列表 / 提交记录 / 仓库详情
-└── web/DigestController.java    # POST /api/digest
+├── config/AgentConfig.java        # ChatClient + 鉴定师系统提示词
+├── gh/GithubClient.java           # GitHub REST 客户端（token 从环境变量注入）
+├── persona/PersonaAnalyzer.java   # 六维评分引擎（确定性公式，纯 Java）
+├── persona/PersonaReport.java     # Agent 结构化输出（record）
+├── tools/PersonaTools.java        # @Tool：computeRadarScores / fetchUserProfile / listUserRepos
+└── web/PersonaController.java     # POST /api/persona
 src/main/resources/
-├── application.yml              # 全部配置走环境变量
-└── static/index.html            # 零依赖单文件 WebUI
+├── application.yml                # 全部配置走环境变量
+└── static/index.html              # 零依赖单文件 WebUI（canvas 雷达图动画）
 ```
 
 ## Agent 工作流
 
 ```
-用户输入 @torvalds
+玩家输入 @torvalds
    ↓
-LLM 决策 → fetchUserProfile("torvalds")
+LLM 决策 → computeRadarScores("torvalds")
+             └→ 评分引擎：拉资料+仓库+commits → 算六维分数 + 证据
    ↓
-LLM 决策 → listUserRepos("torvalds", 10)
+LLM（可选再调 fetchUserProfile / listUserRepos 丰富细节）
    ↓
-LLM 决策 → fetchRecentCommits("torvalds", "linux", 7)   ← 按仓库依次调用
+结构化输出：称号 + 六维锐评 + 灵魂评语 + 分享文案
    ↓
-LLM 汇总撰写 Markdown 周报 → 返回前端渲染
+前端：雷达图动画展开 + 分数滚动 + 称号揭晓
 ```
 
-Spring AI 的 `ToolCallingManager` 负责整个工具调用循环：模型返回 tool-call → 框架执行工具 → 结果回填 → 模型继续，直到模型给出最终回答。
+分数与证据由 `PersonaAnalyzer` 确定性计算（LLM 不可修改），人格表达由 LLM 撰写 —— **事实与创作分层**，这是本项目最核心的 agent 设计。
 
 ## License
 

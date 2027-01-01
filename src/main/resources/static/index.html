@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CommitDigest</title>
+<title>GitPersona · 开发者人格鉴定</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body {
@@ -11,77 +11,155 @@
     background: #0d1117; color: #e6edf3;
     min-height: 100vh; display: flex; justify-content: center;
   }
-  .wrap { width: 100%; max-width: 720px; padding: 64px 24px 96px; }
-  h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
-  h1 span { color: #58a6ff; }
-  .sub { color: #8b949e; font-size: 14px; margin-top: 6px; }
+  .wrap { width: 100%; max-width: 680px; padding: 56px 24px 96px; }
+
+  /* ---------- 首页 ---------- */
+  .home { text-align: center; animation: fadeUp .5s ease both; }
+  .logo { font-size: 40px; font-weight: 800; letter-spacing: -0.03em; }
+  .logo span { color: #58a6ff; }
+  .tagline { color: #8b949e; font-size: 15px; margin-top: 10px; }
   .card {
-    margin-top: 32px; background: #161b22; border: 1px solid #30363d;
-    border-radius: 10px; padding: 20px;
+    margin-top: 36px; background: #161b22; border: 1px solid #30363d;
+    border-radius: 12px; padding: 24px; text-align: left;
   }
   .row { display: flex; gap: 10px; }
   input[type=text] {
     flex: 1; background: #0d1117; border: 1px solid #30363d; color: #e6edf3;
-    border-radius: 6px; padding: 10px 14px; font-size: 15px; outline: none;
+    border-radius: 8px; padding: 12px 16px; font-size: 15px; outline: none;
   }
-  input[type=text]:focus { border-color: #58a6ff; }
-  select {
-    background: #0d1117; border: 1px solid #30363d; color: #e6edf3;
-    border-radius: 6px; padding: 10px; font-size: 14px; outline: none;
+  input[type=text]:focus { border-color: #58a6ff; box-shadow: 0 0 0 3px rgba(88,166,255,.15); }
+  button.primary {
+    background: #238636; color: #fff; border: none; border-radius: 8px;
+    padding: 12px 26px; font-size: 15px; font-weight: 600; cursor: pointer;
+    transition: transform .1s, background .15s;
   }
-  button {
-    background: #238636; color: #fff; border: none; border-radius: 6px;
-    padding: 10px 22px; font-size: 14px; font-weight: 600; cursor: pointer;
+  button.primary:hover { background: #2ea043; }
+  button.primary:active { transform: scale(.97); }
+  button.primary:disabled { background: #21262d; color: #6e7681; cursor: wait; }
+  .hint { margin-top: 14px; font-size: 13px; color: #8b949e; }
+  .hint a { color: #58a6ff; text-decoration: none; cursor: pointer; margin: 0 8px; }
+  .hint a:hover { text-decoration: underline; }
+
+  /* ---------- 加载态 ---------- */
+  .loading { display: none; text-align: center; padding: 80px 0; }
+  .loading .ring {
+    width: 54px; height: 54px; margin: 0 auto 24px; border-radius: 50%;
+    border: 3px solid #30363d; border-top-color: #58a6ff;
+    animation: spin .9s linear infinite;
   }
-  button:hover { background: #2ea043; }
-  button:disabled { background: #21262d; color: #6e7681; cursor: wait; }
-  .hint { margin-top: 12px; font-size: 13px; color: #8b949e; }
-  .hint a { color: #58a6ff; text-decoration: none; cursor: pointer; margin-right: 10px; }
-  .status { margin-top: 24px; font-size: 13px; color: #8b949e; display: none; }
-  .status .dot { display: inline-block; animation: pulse 1.2s infinite; }
-  @keyframes pulse { 0%,100% { opacity: 0.3 } 50% { opacity: 1 } }
+  .loading .stage { color: #e6edf3; font-size: 16px; font-weight: 600; }
+  .loading .sub { color: #8b949e; font-size: 13px; margin-top: 8px; }
+
+  /* ---------- 结果页 ---------- */
+  .result { display: none; animation: fadeUp .6s ease both; }
+  .verdict-head { text-align: center; }
+  .badge {
+    display: inline-block; font-size: 12px; letter-spacing: .2em; color: #f2cc60;
+    border: 1px solid rgba(242,204,96,.4); border-radius: 20px; padding: 4px 14px;
+    margin-bottom: 18px;
+  }
+  .title {
+    font-size: 44px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2;
+    background: linear-gradient(120deg, #58a6ff, #bc8cff, #f2cc60);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: popIn .7s cubic-bezier(.2,1.6,.4,1) both;
+  }
+  .subtitle { color: #8b949e; font-size: 15px; margin-top: 12px; }
+  .canvas-box { margin: 32px auto 8px; width: 360px; max-width: 100%; }
+  .radar-note { text-align: center; color: #484f58; font-size: 12px; margin-bottom: 8px; }
+  .dims { margin-top: 28px; display: grid; gap: 12px; }
+  .dim {
+    background: #161b22; border: 1px solid #30363d; border-radius: 10px; padding: 14px 18px;
+  }
+  .dim-top { display: flex; justify-content: space-between; align-items: baseline; }
+  .dim-name { font-size: 15px; font-weight: 600; }
+  .dim-name em { font-style: normal; color: #484f58; font-size: 12px; margin-left: 8px; }
+  .dim-score { font-size: 22px; font-weight: 800; color: #58a6ff; font-variant-numeric: tabular-nums; }
+  .bar { height: 6px; background: #21262d; border-radius: 3px; margin: 10px 0 8px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, #1f6feb, #58a6ff); width: 0; }
+  .bar-fill.night { background: linear-gradient(90deg, #8957e5, #bc8cff); }
+  .dim-comment { color: #8b949e; font-size: 13px; line-height: 1.6; }
+  .verdict-card {
+    margin-top: 24px; background: linear-gradient(160deg, #1a2233, #161b22);
+    border: 1px solid #30363d; border-radius: 12px; padding: 22px 24px;
+  }
+  .verdict-card .label { font-size: 12px; letter-spacing: .2em; color: #f2cc60; margin-bottom: 10px; }
+  .verdict-card .text { font-size: 15px; line-height: 1.85; }
+  .share {
+    margin-top: 20px; display: flex; gap: 10px; align-items: center;
+  }
+  .share-text { flex: 1; background: #161b22; border: 1px dashed #30363d; border-radius: 8px;
+    padding: 10px 14px; font-size: 13px; color: #8b949e; }
+  .again {
+    margin-top: 36px; text-align: center;
+  }
+  .again button { background: transparent; color: #58a6ff; border: 1px solid #388bfd1f;
+    outline: 1px solid #30363d; border-radius: 8px; padding: 10px 24px; font-size: 14px; cursor: pointer; }
+  .again button:hover { background: #161b22; }
   .error { margin-top: 24px; display: none; background: #3d1e1e; border: 1px solid #6e2b2b;
     color: #ff8182; border-radius: 8px; padding: 12px 16px; font-size: 14px; }
-  .report { margin-top: 24px; display: none; line-height: 1.75; font-size: 15px; }
-  .report h1 { font-size: 20px; margin: 24px 0 12px; }
-  .report h2 { font-size: 17px; margin: 22px 0 10px; color: #58a6ff; border-bottom: 1px solid #21262d; padding-bottom: 8px; }
-  .report h3 { font-size: 15px; margin: 18px 0 8px; color: #f2cc60; }
-  .report p { margin: 8px 0; }
-  .report ul, .report ol { margin: 8px 0 8px 22px; }
-  .report li { margin: 4px 0; }
-  .report code { background: #21262d; border-radius: 4px; padding: 2px 6px; font-size: 13px;
-    font-family: ui-monospace, "Cascadia Code", Consolas, monospace; }
-  .report blockquote { border-left: 3px solid #30363d; padding-left: 14px; color: #8b949e; margin: 10px 0; }
-  footer { margin-top: 48px; font-size: 12px; color: #484f58; text-align: center; }
+  footer { margin-top: 64px; font-size: 12px; color: #484f58; text-align: center; }
+
+  @keyframes spin { to { transform: rotate(360deg) } }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(14px) } to { opacity: 1; transform: none } }
+  @keyframes popIn { from { opacity: 0; transform: scale(.7) } to { opacity: 1; transform: scale(1) } }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>Commit<span>Digest</span></h1>
-  <div class="sub">输入 GitHub 用户名，AI 生成一份本周活动周报</div>
 
-  <div class="card">
-    <div class="row">
-      <input id="username" type="text" placeholder="GitHub 用户名，如 torvalds" autofocus>
-      <select id="days">
-        <option value="7" selected>近 7 天</option>
-        <option value="14">近 14 天</option>
-        <option value="30">近 30 天</option>
-      </select>
-      <button id="go" onclick="run()">生成周报</button>
+  <div class="home" id="home">
+    <div class="logo">Git<span>Persona</span></div>
+    <div class="tagline">输入 GitHub 用户名，鉴定你的开发者人格 —— 六维雷达图 + 本命称号</div>
+    <div class="card">
+      <div class="row">
+        <input id="username" type="text" placeholder="GitHub 用户名，可以是你自己" autofocus>
+        <button class="primary" id="go" onclick="run()">开始鉴定</button>
+      </div>
+      <div class="hint" id="hint"></div>
     </div>
-    <div class="hint" id="hint"></div>
+    <div class="error" id="error"></div>
   </div>
 
-  <div class="status" id="status"><span class="dot">●</span>&nbsp; Agent 正在工作：查询资料 → 拉取提交 → 撰写周报（约 30–90 秒）</div>
-  <div class="error" id="error"></div>
-  <div class="report" id="report"></div>
+  <div class="loading" id="loading">
+    <div class="ring"></div>
+    <div class="stage" id="stage">正在翻开 GitHub 档案…</div>
+    <div class="sub">六维人格由近 90 天真实提交数据推导 · 约 20–60 秒</div>
+  </div>
 
-  <footer>CommitDigest · Spring AI tool-calling agent · 数据来自 GitHub 公开 API</footer>
+  <div class="result" id="result">
+    <div class="verdict-head">
+      <div class="badge">⚡ 人格鉴定完成</div>
+      <div class="title" id="title"></div>
+      <div class="subtitle" id="subtitle"></div>
+    </div>
+    <div class="canvas-box"><canvas id="radar" width="720" height="640" style="width:100%"></canvas></div>
+    <div class="radar-note">六维雷达 · 0–100 · 数据来自真实提交记录</div>
+    <div class="dims" id="dims"></div>
+    <div class="verdict-card">
+      <div class="label">灵魂评语</div>
+      <div class="text" id="verdict"></div>
+    </div>
+    <div class="share">
+      <div class="share-text" id="shareText"></div>
+      <button class="primary" onclick="copyShare()" id="copyBtn">复制文案</button>
+    </div>
+    <div class="again"><button onclick="location.reload()">↺ 鉴定下一位开发者</button></div>
+  </div>
+
+  <footer>GitPersona · Spring AI tool-calling agent · 评分由真实 GitHub 数据确定性计算</footer>
 </div>
 
 <script>
 const $ = id => document.getElementById(id);
+const DIMS = [
+  ['throughput', '产出力', 'commit 量'],
+  ['depth',      '专注深度', '主力仓库集中度'],
+  ['breadth',   '技术广度', '语言多样性'],
+  ['impact',     '影响力', 'stars & followers'],
+  ['nightOwl',   '夜行指数', '凌晨提交占比'],
+  ['consistency','节奏稳定', '提交规律性'],
+];
 
 async function loadExamples() {
   try {
@@ -90,59 +168,164 @@ async function loadExamples() {
     $('hint').innerHTML = '试试：' + users.map(u => `<a onclick="pick('${u}')">@${u}</a>`).join('');
   } catch (e) { $('hint').textContent = ''; }
 }
-
 function pick(u) { $('username').value = u; run(); }
 
-function renderMd(md) {
-  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  let out = [], inList = false, inCode = false;
-  for (let line of md.replace(/\r/g, '').split('\n')) {
-    if (line.trim().startsWith('```')) { out.push(inCode ? '</code></pre>' : '<pre><code>'); inCode = !inCode; continue; }
-    if (inCode) { out.push(esc(line)); continue; }
-    let t = esc(line)
-      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-      .replace(/`([^`]+)`/g, '<code>$1</code>');
-    const li = t.match(/^\s*[-*]\s+(.*)/);
-    if (li) { if (!inList) { out.push('<ul>'); inList = true; } out.push('<li>' + li[1] + '</li>'); continue; }
-    if (inList) { out.push('</ul>'); inList = false; }
-    if (t.startsWith('### ')) out.push('<h3>' + t.slice(4) + '</h3>');
-    else if (t.startsWith('## ')) out.push('<h2>' + t.slice(3) + '</h2>');
-    else if (t.startsWith('# ')) out.push('<h1>' + t.slice(2) + '</h1>');
-    else if (t.startsWith('> ')) out.push('<blockquote>' + t.slice(2) + '</blockquote>');
-    else if (t.trim() === '') out.push('');
-    else out.push('<p>' + t + '</p>');
-  }
-  if (inList) out.push('</ul>');
-  return out.join('\n');
-}
+const STAGES = ['正在翻开 GitHub 档案…', '正在统计 90 天提交记录…', '正在计算六维雷达…', '正在通灵人格称号…'];
+let stageTimer = null;
 
 async function run() {
   const u = $('username').value.trim();
   if (!u) { $('username').focus(); return; }
   $('go').disabled = true; $('error').style.display = 'none';
-  $('report').style.display = 'none'; $('status').style.display = 'block';
-  const t0 = Date.now();
+  $('home').querySelector('.card').style.opacity = .5;
+  let i = 0;
+  $('loading').style.display = 'block';
+  stageTimer = setInterval(() => { $('stage').textContent = STAGES[i = (i + 1) % STAGES.length]; }, 4000);
   try {
-    const r = await fetch('/api/digest', {
+    const r = await fetch('/api/persona', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: u, days: parseInt($('days').value) })
+      body: JSON.stringify({ username: u })
     });
     if (!r.ok) {
       const msg = await r.text();
-      throw new Error('HTTP ' + r.status + (msg ? ' — ' + msg : ''));
+      throw new Error('HTTP ' + r.status + (msg ? ' — ' + msg.slice(0, 200) : ''));
     }
-    const data = await r.json();
-    $('report').innerHTML = renderMd(data.report);
-    $('report').style.display = 'block';
-    window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+    const p = await r.json();
+    showResult(u, p);
   } catch (e) {
-    $('error').textContent = '生成失败：' + e.message + '（请检查后端 LLM/GitHub 配置后重试）';
+    $('loading').style.display = 'none';
+    $('home').querySelector('.card').style.opacity = 1;
+    $('error').textContent = '鉴定失败：' + e.message + '（请检查后端 LLM/GitHub 配置）';
     $('error').style.display = 'block';
   } finally {
-    $('status').style.display = 'none';
+    clearInterval(stageTimer);
     $('go').disabled = false;
-    console.log('digest took', ((Date.now() - t0) / 1000).toFixed(1) + 's');
   }
+}
+
+function showResult(u, p) {
+  $('home').style.display = 'none';
+  $('loading').style.display = 'none';
+  $('title').textContent = p.title || '无名开发者';
+  $('subtitle').textContent = '@' + u + ' · ' + (p.tagline || '');
+  $('verdict').textContent = p.verdict || '';
+  $('shareText').textContent = p.shareText || ('我的开发者人格是「' + p.title + '」');
+
+  const dims = $('dims'); dims.innerHTML = '';
+  DIMS.forEach(([key, name, sub]) => {
+    const score = p.scores[key] ?? 0;
+    const div = document.createElement('div');
+    div.className = 'dim';
+    div.innerHTML = `
+      <div class="dim-top">
+        <div class="dim-name">${name}<em>${sub}</em></div>
+        <div class="dim-score" data-target="${score}">0</div>
+      </div>
+      <div class="bar"><div class="bar-fill${key === 'nightOwl' ? ' night' : ''}" data-w="${score}"></div></div>
+      <div class="dim-comment">${p.dimensionComments?.[key] || ''}</div>`;
+    dims.appendChild(div);
+  });
+
+  $('result').style.display = 'block';
+  window.scrollTo({ top: 0 });
+  animateRadar(p.scores);
+  animateNumbers();
+}
+
+/* ---- 雷达图 ---- */
+function animateRadar(scores) {
+  const cv = $('radar'), ctx = cv.getContext('2d');
+  const cx = 360, cy = 330, R = 230;
+  const N = 6;
+  const label = i => DIMS[i][1] + ' ' + (scores[DIMS[i][0]] ?? 0);
+  const pt = (i, r) => {
+    const a = -Math.PI / 2 + i * 2 * Math.PI / N;
+    return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+  };
+  const t0 = performance.now(), DUR = 1100;
+  let curMax = 0;
+  function frame(t) {
+    const k = Math.min(1, (t - t0) / DUR);
+    const ease = 1 - Math.pow(1 - k, 3);
+    const scale = ease;
+    ctx.clearRect(0, 0, 720, 640);
+
+    // grid
+    for (let ring = 1; ring <= 4; ring++) {
+      ctx.beginPath();
+      for (let i = 0; i <= N; i++) {
+        const [x, y] = pt(i % N, R * ring / 4);
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = 'rgba(48,54,61,.9)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+    // axes
+    for (let i = 0; i < N; i++) {
+      const [x, y] = pt(i, R);
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(x, y);
+      ctx.strokeStyle = 'rgba(48,54,61,.7)'; ctx.stroke();
+    }
+    // data polygon
+    ctx.beginPath();
+    let maxVal = 0;
+    for (let i = 0; i <= N; i++) {
+      const v = (scores[DIMS[i % N][0]] ?? 0) * scale;
+      maxVal = Math.max(maxVal, v);
+      const [x, y] = pt(i % N, R * v / 100);
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);
+    grad.addColorStop(0, 'rgba(88,166,255,.35)');
+    grad.addColorStop(1, 'rgba(188,140,255,.18)');
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.strokeStyle = '#58a6ff';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    // vertices + labels
+    for (let i = 0; i < N; i++) {
+      const v = (scores[DIMS[i][0]] ?? 0) * scale;
+      const [x, y] = pt(i, R * v / 100);
+      ctx.beginPath(); ctx.arc(x, y, 4, 0, 7);
+      ctx.fillStyle = '#e6edf3'; ctx.fill();
+      const [lx, ly] = pt(i, R + 34);
+      ctx.fillStyle = '#8b949e';
+      ctx.font = '600 22px -apple-system, "Noto Sans SC", sans-serif';
+      ctx.textAlign = lx > cx + 6 ? 'left' : lx < cx - 6 ? 'right' : 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(DIMS[i][1], lx, ly);
+    }
+    curMax = maxVal;
+    if (k < 1) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ---- 分数滚动 ---- */
+function animateNumbers() {
+  document.querySelectorAll('.dim-score').forEach(el => {
+    const target = +el.dataset.target, t0 = performance.now(), DUR = 1100;
+    (function tick(t) {
+      const k = Math.min(1, (t - t0) / DUR);
+      el.textContent = Math.round(target * (1 - Math.pow(1 - k, 3)));
+      if (k < 1) requestAnimationFrame(tick);
+    })(performance.now());
+  });
+  document.querySelectorAll('.bar-fill').forEach(el => {
+    el.style.transition = 'width 1.1s cubic-bezier(.2,.8,.3,1)';
+    requestAnimationFrame(() => requestAnimationFrame(() => el.style.width = el.dataset.w + '%'));
+  });
+}
+
+function copyShare() {
+  const text = $('shareText').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    $('copyBtn').textContent = '已复制 ✓';
+    setTimeout(() => $('copyBtn').textContent = '复制文案', 1600);
+  });
 }
 
 $('username').addEventListener('keydown', e => { if (e.key === 'Enter') run(); });
