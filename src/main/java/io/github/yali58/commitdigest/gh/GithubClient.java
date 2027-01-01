@@ -23,11 +23,13 @@ public class GithubClient {
 
     private final RestClient restClient;
     private final String token;
+    private final String apiBase;
 
     public GithubClient(@Value("${github.api-base}") String apiBase,
                         @Value("${github.token:}") String token,
                         @Value("${github.trust-all-certs:false}") boolean trustAllCerts) {
         this.token = token;
+        this.apiBase = apiBase.endsWith("/") ? apiBase.substring(0, apiBase.length() - 1) : apiBase;
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(10_000);
         factory.setReadTimeout(30_000);
@@ -66,12 +68,12 @@ public class GithubClient {
     }
 
     private Map<String, Object> get(String path) {
-        return auth(restClient.get().uri(path)).retrieve().body(Map.class);
+        return auth(restClient.get().uri(java.net.URI.create(apiBase + path))).retrieve().body(Map.class);
     }
 
     @SuppressWarnings("unchecked")
     private List<Map<String, Object>> getList(String path) {
-        return auth(restClient.get().uri(path)).retrieve().body(List.class);
+        return auth(restClient.get().uri(java.net.URI.create(apiBase + path))).retrieve().body(List.class);
     }
 
     public Map<String, Object> userProfile(String username) {

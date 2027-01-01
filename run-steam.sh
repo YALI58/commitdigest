@@ -1,17 +1,11 @@
 #!/usr/bin/env bash
-# Watt Toolkit (Steam++) 模式启动：
-#   GitHub API 走本机 127.0.0.1:443 反代（hosts + 信任自签证书）
-#   需要 root（写 hosts）
+# Watt Toolkit (Steam++) 模式启动 — 免 root：
+#   JVM 级 hosts（-Djdk.net.hosts.file）把 api.github.com 指向 Steam++ 本机反代 127.0.0.1:443，
+#   自签证书由 GITHUB_TRUST_ALL_CERTS=true 处理，不动 /etc/hosts。
 set -euo pipefail
+cd "$(dirname "$0")"
 
-HOSTS_LINE="127.0.0.1 api.github.com"
-if ! grep -q "^${HOSTS_LINE}$" /etc/hosts; then
-  echo "[steam] adding hosts entry: ${HOSTS_LINE}"
-  echo "${HOSTS_LINE}" | sudo tee -a /etc/hosts > /dev/null
-else
-  echo "[steam] hosts entry already present"
-fi
-
+export GITHUB_API_BASE="https://api.github.com"
 export GITHUB_TRUST_ALL_CERTS=true
 export LLM_BASE_URL="${LLM_BASE_URL:-http://127.0.0.1:3425}"
 export LLM_API_KEY="${LLM_API_KEY:-sk-local}"
@@ -22,4 +16,4 @@ JAR=target/commitdigest-0.1.0.jar
 if [ ! -f "$JAR" ]; then
   mvn -q package -DskipTests
 fi
-exec java -jar "$JAR"
+exec java -Djdk.net.hosts.file="$(pwd)/local.hosts" -jar "$JAR"

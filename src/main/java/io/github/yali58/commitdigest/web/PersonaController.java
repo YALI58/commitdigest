@@ -23,12 +23,14 @@ public class PersonaController {
 
     private final ChatClient chatClient;
     private final PersonaTools tools;
+    private final PersonaAnalyzer analyzer;
     private final TitleRegistry titles;
 
     public PersonaController(ChatClient chatClient, GithubClient github,
                             PersonaAnalyzer analyzer, TitleRegistry titles) {
         this.chatClient = chatClient;
         this.tools = new PersonaTools(github, analyzer);
+        this.analyzer = analyzer;
         this.titles = titles;
     }
 
@@ -38,7 +40,8 @@ public class PersonaController {
 
     public record GameReport(TitleView mainTitle, List<TitleView> badges, String aiTitle,
                              String tagline, Map<String, Integer> scores,
-                             Map<String, String> dimensionComments, String verdict, String shareText) {}
+                             Map<String, String> dimensionComments, String verdict, String shareText,
+                             Map<String, Object> evidence) {}
 
     @PostMapping("/api/persona")
     public GameReport persona(@RequestBody PersonaRequest req) {
@@ -51,10 +54,16 @@ public class PersonaController {
                 .user("鉴定 GitHub 用户 @" + username + " 的开发者人格，输出六维人格报告。")
                 .call()
                 .entity(PersonaReport.class);
-        if (report == null || report.scores() == null || report.scores().size() != 6) {
+        Map<String, Object> cached = analyzer.lastAnalysis(username);
+        @SuppressWarnings("unchecked")
+        Map<String, Integer> engineScores = (Map<String, Integer>) cached.get("scores");
+        if (engineScores == null || engineScores.size() != 6) {
+            throw new IllegalStateException("GitHub data source unreachable — agent could not compute real scores, try again later");
+        }
+        if (report == null) {
             throw new IllegalStateException("agent failed to produce a valid persona report");
         }
-        Map<String, Integer> scores = report.scores();
+        Map<String, Integer> scores = engineScores;
         List<Title> matched = titles.match(scores);
         Title main = matched.stream()
                 .max((a, b) -> Integer.compare(
@@ -69,7 +78,14 @@ public class PersonaController {
                 .toList();
         return new GameReport(new TitleView(main.name(), main.rarity(), main.flavor()),
                 badges, report.aiTitle(), report.tagline(), scores,
-                report.dimensionComments(), report.verdict(), report.shareText());
+                report.dimensionComments(), report.verdict(), report.shareText(),
+                analyzer.lastAnalysis(username).get("evidence") instanceof Map<?, ?> ev
+                        ? castEvidence(ev) : Map.of());
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> castEvidence(Map<?, ?> ev) {
+        return (Map<String, Object>) ev;
     }
 
     @GetMapping("/api/health")

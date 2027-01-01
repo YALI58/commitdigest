@@ -29,6 +29,12 @@ public class PersonaAnalyzer {
     private static final int MAX_REPOS_PROBED = 4;
 
     private final GithubClient github;
+    private final Map<String, Map<String, Object>> cache = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** 最近一次某用户的分析结果（工具调用缓存，供 Controller 直接取证据，不经过 LLM 转写） */
+    public Map<String, Object> lastAnalysis(String username) {
+        return cache.getOrDefault(username == null ? "" : username.toLowerCase(), Map.of());
+    }
 
     public PersonaAnalyzer(GithubClient github) {
         this.github = github;
@@ -134,10 +140,19 @@ public class PersonaAnalyzer {
         evidence.put("probedRepos", repoCommitCount);
         evidence.put("accountAgeYears", Math.round(accountAgeYears(profile) * 10) / 10.0);
         evidence.put("peakHour", peakHour(hourHistogram));
+        Map<String, Integer> hourMap = new LinkedHashMap<>();
+        for (int h = 0; h < 24; h++) {
+            hourMap.put(String.format("%02d", h), hourHistogram[h]);
+        }
+        evidence.put("hourHistogram", hourMap);
 
         Map<String, Object> out = new HashMap<>();
         out.put("scores", scores);
         out.put("evidence", evidence);
+        if (cache.size() > 512) {
+            cache.clear();
+        }
+        cache.put(username.toLowerCase(), out);
         return out;
     }
 

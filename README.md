@@ -48,14 +48,26 @@ http://localhost:8080
 
 ## Watt Toolkit（Steam++）用户
 
-GitHub 直连不通的网络环境下，Steam++ 会把 `api.github.com` 反代到本机 `127.0.0.1:443`（自签证书）。做法：
+GitHub 直连不通的网络环境下，Steam++ 会把 `api.github.com` 反代到本机 `127.0.0.1:443`（自签证书）。`run-steam.sh` 已封装：**免 root**，通过 JVM 级 hosts（`-Djdk.net.hosts.file=local.hosts`）把解析限定在本进程内，不动系统 `/etc/hosts`：
 
-1. 将 `127.0.0.1 api.github.com` 加入系统 hosts
-2. 启动时设 `GITHUB_TRUST_ALL_CERTS=true`
+```bash
+./run-steam.sh
+```
 
-（本仓库 `run-steam.sh` 已封装，root 权限下可直接 `./run-steam.sh`）
+要求 Watt Toolkit 已开启并勾选 GitHub 加速。也可把 `GITHUB_API_BASE` 指向 `https://gh-proxy.com/https://api.github.com` 之类的 API 镜像前缀（公共镜像偶尔限流/超时，本机反代更稳）。
 
-也可直接把 `GITHUB_API_BASE` 指向 `https://gh-proxy.org/https://api.github.com` 之类的 API 镜像前缀。
+## 玩法
+
+输入任意 GitHub 用户名（自己、朋友、torvalds 都行）：
+
+1. **开机自检** — Agent 拉取该用户近 90 天公开提交、仓库、语言数据
+2. **六维属性面板** — 产出力 / 专注深度 / 技术广度 / 影响力 / 夜行指数 / 节奏稳定，确定性评分引擎计算，LLM 无权修改
+3. **作息钟** — 24 小时提交分布直方图，洋红格是凌晨的战果（真数据）
+4. **本命称号** — 按属性形状授予（传说/史诗/稀有/普通四档，60+ 称号库）+ AI 专属称号
+5. **战利品箱** — 一次鉴定解锁多枚徽章
+6. **终幕判词** — 鉴定机毒舌总结 + 可复制的战报文案
+
+事实与创作分层：分数与作息钟由代码计算，称号与锐评由 LLM 基于真实证据撰写。数据源不可达时整局判定失败（绝不编造分数）。
 
 ## 项目结构
 
